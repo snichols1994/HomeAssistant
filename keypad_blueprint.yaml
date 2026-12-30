@@ -265,8 +265,8 @@ action:
       - conditions:
           - condition: trigger
             id: alarm_disarmed
-          - condition: template
-            value_template: "{{ not suppress_keypad_notifications }}"
+          # - condition: template
+          #   value_template: "{{ not suppress_keypad_notifications }}"
         sequence:
           - service: zwave_js.set_value
             target:
@@ -281,8 +281,8 @@ action:
       - conditions:
           - condition: trigger
             id: alarm_armed_away
-          - condition: template
-            value_template: "{{ not suppress_keypad_notifications }}"
+          # - condition: template
+          #   value_template: "{{ not suppress_keypad_notifications }}"
         sequence:
           - service: zwave_js.set_value
             target:
@@ -297,8 +297,8 @@ action:
       - conditions:
           - condition: trigger
             id: alarm_armed_home
-          - condition: template
-            value_template: "{{ not suppress_keypad_notifications }}"
+          # - condition: template
+          #   value_template: "{{ not suppress_keypad_notifications }}"
         sequence:
           - service: zwave_js.set_value
             target:
