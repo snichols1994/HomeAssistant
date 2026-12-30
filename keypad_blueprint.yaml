@@ -1,5 +1,5 @@
 blueprint:
-  name: Ring Keypad Automations
+  name: Ring Keypad Automations v2
   description: Automations to use the Ring Keypad with an Alarm Panel integration. See https://github.com/ImSorryButWho/HomeAssistantNotes/blob/main/RingKeypadV2.md for more information.
   domain: automation
   input:
