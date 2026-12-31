@@ -1,0 +1,132 @@
+blueprint:
+  name: Smart Climate Controller
+  description: >
+    Predictive thermostat controller that adjusts a single thermostat
+    setpoint using a recommended temperature sensor, manual override,
+    and configurable adjustment deadband.
+
+    Evaluates periodically, at Home Assistant startup, and whenever
+    selected control entities change.
+  domain: automation
+  author: NichNet
+
+  input:
+    thermostat:
+      name: Thermostat
+      description: Thermostat to control.
+      selector:
+        entity:
+          filter:
+            - domain: climate
+
+    recommended_temperature:
+      name: Recommended Setpoint Sensor
+      description: Predictive thermostat setpoint calculated by the climate package.
+      selector:
+        entity:
+          filter:
+            - domain: sensor
+
+    manual_override:
+      name: Manual Override
+      description: When enabled, automatic adjustments are suspended.
+      selector:
+        entity:
+          filter:
+            - domain: input_boolean
+
+    adjustment_deadband:
+      name: Adjustment Deadband
+      description: Minimum difference required before changing the thermostat.
+      selector:
+        entity:
+          filter:
+            - domain: input_number
+
+    refresh_entities:
+      name: Refresh Entities
+      description: >
+        Entities that should trigger a new evaluation when their values change.
+        Include the manual override helper and comfort profile/target helpers.
+      default: []
+      selector:
+        entity:
+          multiple: true
+
+    update_interval:
+      name: Update Interval
+      description: How often the controller evaluates the recommended setpoint.
+      default: "/5"
+      selector:
+        select:
+          options:
+            - label: Every minute
+              value: "*"
+            - label: Every 2 minutes
+              value: "/2"
+            - label: Every 5 minutes
+              value: "/5"
+            - label: Every 10 minutes
+              value: "/10"
+            - label: Every 15 minutes
+              value: "/15"
+            - label: Every 30 minutes
+              value: "/30"
+
+mode: single
+max_exceeded: silent
+
+variables:
+  thermostat_entity: !input thermostat
+  recommended_sensor: !input recommended_temperature
+  deadband_entity: !input adjustment_deadband
+
+triggers:
+  - trigger: time_pattern
+    minutes: !input update_interval
+    id: periodic
+
+  - trigger: homeassistant
+    event: start
+    id: startup
+
+  - trigger: state
+    entity_id: !input refresh_entities
+    id: entity_update
+
+conditions:
+  - condition: state
+    entity_id: !input manual_override
+    state: "off"
+
+  - condition: template
+    value_template: >
+      {{ states(thermostat_entity) not in
+         ['unknown', 'unavailable', 'off'] }}
+
+  - condition: template
+    value_template: >
+      {{ states(recommended_sensor) not in
+         ['unknown', 'unavailable', 'none', ''] and
+         state_attr(thermostat_entity, 'temperature') is not none and
+         states(deadband_entity) not in
+         ['unknown', 'unavailable', 'none', ''] }}
+
+actions:
+  - variables:
+      recommended: "{{ states(recommended_sensor) | float(0) }}"
+      current: >
+        {{ state_attr(thermostat_entity, 'temperature') | float(0) }}
+      deadband: "{{ states(deadband_entity) | float(0.5) }}"
+
+  - if:
+      - condition: template
+        value_template: >
+          {{ recommended > 0 and
+             (recommended - current) | abs >= deadband }}
+    then:
+      - action: climate.set_temperature
+        target:
+          entity_id: !input thermostat
+        data:
+          temperature: "{{ recommended | float | round(1) }}"
