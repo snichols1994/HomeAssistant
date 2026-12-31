@@ -8,7 +8,6 @@ blueprint:
     Evaluates periodically, at Home Assistant startup, and whenever
     selected control entities change.
   domain: automation
-  author: NichNet
 
   input:
     thermostat:
